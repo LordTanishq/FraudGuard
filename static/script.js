@@ -55,6 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (response.ok) {
                 uploadStatus.innerHTML = `<p class="text-green-500">${result.message}</p>`;
                 fetchFiles(); // Refresh the file list
+                fetchAndRenderDistribution();
             } else {
                 uploadStatus.innerHTML = `<p class="text-red-500">${result.error}</p>`;
             }
@@ -68,47 +69,45 @@ document.addEventListener('DOMContentLoaded', () => {
     fileList.addEventListener('click', async (e) => {
         if (e.target.classList.contains('detect-fraud-btn')) {
             const filename = e.target.dataset.filename;
-            resultsContainer.innerHTML = '<p class="text-blue-500">Detecting fraud...</p>';
+            const loadingSpinner = document.getElementById('loading-spinner');
+            resultsContainer.innerHTML = '';
+            loadingSpinner.classList.remove('hidden');
 
             try {
                 const response = await fetch(`/detect_fraud/${filename}`);
                 const results = await response.json();
 
+                loadingSpinner.classList.add('hidden');
+
                 if (response.ok) {
-                    resultsContainer.innerHTML = '';
                     if (results.length === 0) {
-                        resultsContainer.innerHTML = '<p class="text-green-500">No suspicious transactions found.</p>';
+                        resultsContainer.innerHTML = '<div class="text-center py-4"><p class="text-lg text-green-500">No suspicious transactions found.</p></div>';
                         return;
                     }
 
-                    const table = document.createElement('table');
-                    table.className = 'min-w-full bg-white';
-                    table.innerHTML = `
-                        <thead class="bg-gray-800 text-white">
-                            <tr>
-                                <th class="w-1/2 text-left py-3 px-4 uppercase font-semibold text-sm">Transaction ID</th>
-                                <th class="w-1/2 text-left py-3 px-4 uppercase font-semibold text-sm">Reason</th>
-                            </tr>
-                        </thead>
-                        <tbody class="text-gray-700"></tbody>
-                    `;
-
-                    const tbody = table.querySelector('tbody');
-                    results.forEach(tx => {
-                        const row = document.createElement('tr');
-                        row.innerHTML = `
-                            <td class="text-left py-3 px-4">${tx.transaction_id}</td>
-                            <td class="text-left py-3 px-4">${tx.reason}</td>
+                    results.forEach((tx, index) => {
+                        const card = document.createElement('div');
+                        card.className = 'bg-white p-6 rounded-lg shadow-lg border-l-4 border-red-500 fade-in';
+                        card.style.animationDelay = `${index * 0.1}s`;
+                        card.innerHTML = `
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-semibold text-gray-600">Transaction ID</span>
+                                <span class="px-2 py-1 text-xs font-bold text-red-800 bg-red-200 rounded-full">Suspicious</span>
+                            </div>
+                            <p class="text-lg font-mono text-gray-800">${tx.transaction_id}</p>
+                            <div class="mt-4">
+                                <p class="text-sm font-semibold text-gray-600">Reason</p>
+                                <p class="text-md text-gray-700">${tx.reason}</p>
+                            </div>
                         `;
-                        tbody.appendChild(row);
+                        resultsContainer.appendChild(card);
                     });
-
-                    resultsContainer.appendChild(table);
                 } else {
-                    resultsContainer.innerHTML = `<p class="text-red-500">Error: ${results.error}</p>`;
+                    resultsContainer.innerHTML = `<div class="text-center py-4"><p class="text-lg text-red-500">Error: ${results.error}</p></div>`;
                 }
             } catch (error) {
-                resultsContainer.innerHTML = '<p class="text-red-500">An error occurred during fraud detection.</p>';
+                loadingSpinner.classList.add('hidden');
+                resultsContainer.innerHTML = '<div class="text-center py-4"><p class="text-lg text-red-500">An error occurred during fraud detection.</p></div>';
                 console.error('Fraud detection error:', error);
             }
         }
@@ -116,4 +115,64 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Initial fetch of files
     fetchFiles();
+    fetchAndRenderDistribution();
 });
+
+let distributionChart = null;
+
+async function fetchAndRenderDistribution() {
+    try {
+        const response = await fetch('/file_distribution');
+        const distributionData = await response.json();
+
+        const ctx = document.getElementById('distribution-chart').getContext('2d');
+
+        const datasets = [];
+        const labels = Object.keys(distributionData);
+
+        const serverUrls = Object.keys(Object.values(distributionData)[0] || {});
+
+        serverUrls.forEach((serverUrl, index) => {
+            const data = labels.map(label => distributionData[label][serverUrl] || 0);
+            datasets.push({
+                label: `Data Server ${index + 1}`,
+                data: data,
+                backgroundColor: `rgba(${50 + index * 50}, ${150 - index * 30}, ${255 - index * 50}, 0.6)`,
+                borderColor: `rgba(${50 + index * 50}, ${150 - index * 30}, ${255 - index * 50}, 1)`,
+                borderWidth: 1
+            });
+        });
+
+        if (distributionChart) {
+            distributionChart.destroy();
+        }
+
+        distributionChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: datasets
+            },
+            options: {
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Number of Chunks'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Files'
+                        }
+                    }
+                }
+            }
+        });
+
+    } catch (error) {
+        console.error('Error fetching or rendering file distribution:', error);
+    }
+}

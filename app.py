@@ -19,7 +19,7 @@ DATA_SERVER_URLS = [
     "http://localhost:8002",
     "http://localhost:8003"
 ]
-CHUNK_SIZE = 1024 * 1024  # 1 MB
+CHUNK_SIZE = 1024  # 1 KB
 
 # --- RPC Clients ---
 
@@ -50,8 +50,9 @@ def upload_file():
     chunk_locations = {}
     for i, chunk in enumerate(chunks):
         chunk_id = str(uuid.uuid4())
-        data_server_index = i % len(data_servers)
-        data_server = data_servers[data_server_index]
+        data_server_index = i % len(DATA_SERVER_URLS)
+        logging.info(f"Storing chunk {i} on data server {data_server_index}")
+        data_server = ServerProxy(DATA_SERVER_URLS[data_server_index])
         data_server.store_chunk(chunk_id, Binary(chunk))
         chunk_locations[str(i)] = {
             'chunk_id': chunk_id,
@@ -126,6 +127,23 @@ def detect_fraud(filename):
 
         return jsonify(suspicious_transactions)
 
+    except Exception as e:
+        return jsonify({'error': traceback.format_exc()}), 500
+
+@app.route('/file_distribution', methods=['GET'])
+def get_file_distribution():
+    metadata_server = ServerProxy(METADATA_SERVER_URL)
+    try:
+        files = metadata_server.list_files()
+        distribution = {}
+        for filename in files:
+            file_info = metadata_server.get_file_info(filename)
+            if file_info:
+                dist = {server: 0 for server in DATA_SERVER_URLS}
+                for chunk in file_info['chunks'].values():
+                    dist[chunk['data_server']] += 1
+                distribution[filename] = dist
+        return jsonify(distribution)
     except Exception as e:
         return jsonify({'error': traceback.format_exc()}), 500
 
