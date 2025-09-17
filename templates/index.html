@@ -1,0 +1,41 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Distributed Fraud Detection System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100">
+
+    <div class="container mx-auto p-8">
+        <h1 class="text-3xl font-bold mb-8 text-center text-gray-800">Distributed Fraud Detection System</h1>
+
+        <!-- File Upload -->
+        <div class="bg-white p-6 rounded-lg shadow-lg mb-8">
+            <h2 class="text-2xl font-semibold mb-4">Upload Transaction Log (CSV)</h2>
+            <form id="upload-form" class="flex items-center space-x-4">
+                <input type="file" id="file-input" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100"/>
+                <button type="submit" class="bg-violet-500 text-white px-6 py-2 rounded-full hover:bg-violet-600 transition-colors">Upload</button>
+            </form>
+            <div id="upload-status" class="mt-4"></div>
+        </div>
+
+        <!-- File List -->
+        <div class="bg-white p-6 rounded-lg shadow-lg mb-8">
+            <h2 class="text-2xl font-semibold mb-4">Uploaded Files</h2>
+            <ul id="file-list" class="space-y-2"></ul>
+        </div>
+
+        <!-- Fraud Detection Results -->
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-2xl font-semibold mb-4">Fraud Detection Results</h2>
+            <div id="results-container"></div>
+        </div>
+
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>
